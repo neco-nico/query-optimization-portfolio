@@ -1,0 +1,24 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: mysql_tuning_portfolio
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: tuning_practice
+    ports:
+      - "3306:3306"
+    volumes:
+      # 初期スキーマの作成
+      - ./docker/initdb/00_init_schemas.sql:/docker-entrypoint-initdb.d/00_init_schemas.sql
+      # 利用データのロード
+      - ./data/data.sql:/docker-entrypoint-initdb.d/01_load_data.sql:ro
+    command: >
+      --default-authentication-plugin=mysql_native_password
+      --slow_query_log=1
+      --long_query_time=0
+      --log_output=TABLE
+      --innodb_buffer_pool_size=2G
+      --innodb_log_file_size=512M
+      --cte_max_recursion_depth=2000000
