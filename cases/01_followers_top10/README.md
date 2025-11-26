@@ -16,24 +16,24 @@
 `users` を主軸に `follows` を LEFT JOIN し、全件グルーピングしてからソートする標準的な書き方。
 
 ### 実行計画 (EXPLAIN ANALYZE)
-**Execution Time: ~1,283 ms**
+**Execution Time: ~1,703 ms**
 
 ```text
--> Limit: 10 row(s)  (actual time=1283..1283 rows=10 loops=1)
-    -> Sort: follower_count DESC, limit input to 10 row(s) per chunk  (actual time=1283..1283 rows=10 loops=1)
-        -> Table scan on <temporary>  (actual time=1268..1279 rows=100000 loops=1)
-            -> Aggregate using temporary table  (actual time=1268..1268 rows=100000 loops=1)
-                -> Left hash join (f.follow_to = u.id)  (cost=1.7e+6 rows=16.9e+6) (actual time=248..375 rows=999950 loops=1)
-                    -> Table scan on u  (cost=2.7 rows=17) (actual time=0.209..15.8 rows=100000 loops=1)
+-> Limit: 10 row(s)  (actual time=1703..1703 rows=10 loops=1)
+    -> Sort: follower_count DESC, limit input to 10 row(s) per chunk  (actual time=1703..1703 rows=10 loops=1)
+        -> Table scan on <temporary>  (actual time=1688..1699 rows=100000 loops=1)
+            -> Aggregate using temporary table  (actual time=1687..1687 rows=99999 loops=1)
+                -> Left hash join (f.follow_to = u.id)  (cost=9.98e+9 rows=99.8e+9) (actual time=309..541 rows=999948 loops=1)
+                    -> Table scan on u  (cost=10076 rows=100042) (actual time=0.477..21 rows=100000 loops=1)
                     -> Hash
-                        -> Covering index scan on f using uniq_follow_pair  (cost=6067 rows=996840) (actual time=1.06..150 rows=999941 loops=1)
+                        -> Covering index scan on f using uniq_follow_pair  (cost=4.19 rows=997152) (actual time=1.35..133 rows=999941 loops=1)
 ```
 
 ### ボトルネック分析
 1. **一時テーブル集計 (Aggregate using temporary table)**:
-    - 適切なインデックスがないため、100万行のデータをメモリ上の一時テーブルに展開して集計・ソートしている（約0.9秒消費）。
+    - 適切なインデックスがないため、100万行のデータをメモリ上の一時テーブルに展開して集計・ソートしている。
 2. **効率の悪い全件結合**:
-    - 集計前（ランキング確定前）に `users` テーブルを結合している。99.9%の行はランキング外で捨てられるため、結合コストが高くなっている。
+    - 集計前（ランキング確定前）に `users` テーブルを結合している。99.9%の行はランキング外で捨てられるため、結合コストが無駄になっている。
 
 ---
 
@@ -50,27 +50,27 @@
 [03_query_improved.sql](./03_query_improved.sql)
 
 ### 実行計画 (EXPLAIN ANALYZE)
-**Execution Time: ~144 ms** (約 9倍高速化)
+**Execution Time: ~163 ms** (約 10倍高速化)
 
 ```text
--> Nested loop inner join  (cost=5.1 rows=0) (actual time=144..144 rows=10 loops=1)
-    -> Sort: tf.follower_count DESC  (cost=2.6..2.6 rows=0) (actual time=144..144 rows=10 loops=1)
-        -> Table scan on tf  (cost=2.5..2.5 rows=0) (actual time=144..144 rows=10 loops=1)
-            -> Materialize CTE top_followers  (cost=0..0 rows=0) (actual time=144..144 rows=10 loops=1)
-                -> Limit: 10 row(s)  (actual time=144..144 rows=10 loops=1)
-                    -> Sort: follower_count DESC, limit input to 10 row(s) per chunk  (actual time=144..144 rows=10 loops=1)
-                        -> Stream results  (cost=200178 rows=99573) (actual time=0.793..140 rows=99991 loops=1)
-                            -> Group aggregate: count(0)  (cost=200178 rows=99573) (actual time=0.786..134 rows=99991 loops=1)
-                                -> Covering index scan on follows using idx_follows_to  (cost=100494 rows=996840) (actual time=0.773..103 rows=999941 loops=1)
-    -> Single-row index lookup on u using PRIMARY (id=tf.follow_to)  (cost=0.26 rows=1) (actual time=0.0177..0.0177 rows=1 loops=10)
+-> Nested loop inner join  (cost=5.1 rows=0) (actual time=163..164 rows=10 loops=1)
+    -> Sort: tf.follower_count DESC  (cost=2.6..2.6 rows=0) (actual time=163..163 rows=10 loops=1)
+        -> Table scan on tf  (cost=2.5..2.5 rows=0) (actual time=163..163 rows=10 loops=1)
+            -> Materialize CTE top_followers  (cost=0..0 rows=0) (actual time=163..163 rows=10 loops=1)
+                -> Limit: 10 row(s)  (actual time=163..163 rows=10 loops=1)
+                    -> Sort: follower_count DESC, limit input to 10 row(s) per chunk  (actual time=163..163 rows=10 loops=1)
+                        -> Stream results  (cost=200240 rows=98580) (actual time=1.1..159 rows=99993 loops=1)
+                            -> Group aggregate: count(0)  (cost=200240 rows=98580) (actual time=1.09..152 rows=99993 loops=1)
+                                -> Covering index scan on follows using idx_follows_to  (cost=100525 rows=997152) (actual time=1.07..121 rows=999941 loops=1)
+    -> Single-row index lookup on u using PRIMARY (id=tf.follow_to)  (cost=0.26 rows=1) (actual time=0.02..0.02 rows=1 loops=10)
 ```
 
 ### 結果まとめ
 
 | 項目 | Before | After |
 | :--- | :--- | :--- |
-| **実行時間** | 1,283 ms | **144 ms** |
-| **高速化率** | - | **約 9倍** |
+| **実行時間** | 1,703 ms | **163 ms** |
+| **高速化率** | - | **約 10倍** |
 | **集計方式** | Temporary Table (メモリ/ディスク) | **Stream Aggregation** (インデックス順次読込) |
 | **結合回数** | 100,000回 (Full Hash Join) | **10回** (Nested Loop Join) |
 
@@ -78,7 +78,7 @@
 
 ## 4. さらなる改善案 (Architecture)
 
-今回の改善はクエリ最適化によるものだが、アクセス頻度やデータ量がさらに増大した場合（例：数千万〜億件）のシステム設計案。
+今回のような集計クエリ最適化に加え、アクセス頻度やデータ量がさらに増大した場合（例：数千万〜億件）のシステム設計案。
 
 ### A. 外部キャッシュの利用（Redis Sorted Set）
 ランキング情報を Redis の ZSET (Sorted Set) で管理する。
