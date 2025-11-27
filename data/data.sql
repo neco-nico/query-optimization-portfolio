@@ -25,7 +25,7 @@ FROM sequence;
 -- ==========================================
 -- 2. Generate Works (Target: 1M)
 -- ==========================================
-INSERT INTO works (title, created_at)
+INSERT INTO works (title, genre_id, created_at)
 WITH RECURSIVE sequence AS (
     SELECT 1 AS n
     UNION ALL
@@ -33,6 +33,7 @@ WITH RECURSIVE sequence AS (
 )
 SELECT 
     CONCAT('Awesome Work Title #', n),
+    FLOOR(1 + RAND() * 50), -- genre_id (1-50)
     NOW() - INTERVAL FLOOR(RAND() * 1000) DAY
 FROM sequence;
 
