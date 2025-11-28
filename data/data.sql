@@ -102,6 +102,7 @@ CROSS JOIN (
 
 -- ==========================================
 -- 7. Generate Comments (Target: 500k)
+-- 直近3日間に約4,000件、残りを直近1年以内に配置
 -- ==========================================
 INSERT INTO comments (episode_id, user_id, body, created_at)
 WITH RECURSIVE sequence AS (
@@ -113,7 +114,14 @@ SELECT
     FLOOR(1 + RAND() * (SELECT MAX(id) FROM episodes)), 
     FLOOR(1 + RAND() * 100000),
     CONCAT('Comment body ', n),
-    NOW() - INTERVAL FLOOR(RAND() * 30) DAY
+    CASE 
+        WHEN n <= 4000 THEN 
+            -- 直近3日間（0〜3日前）
+            NOW() - INTERVAL (RAND() * 3) DAY
+        ELSE 
+            -- それ以外は1年以内（3〜365日前）
+            NOW() - INTERVAL (3 + RAND() * 362) DAY
+    END AS created_at
 FROM sequence;
 
 COMMIT;
