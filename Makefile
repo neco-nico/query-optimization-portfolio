@@ -1,4 +1,4 @@
-.PHONY: help up down reset mysql logs status clean
+.PHONY: up down reset mysql logs status clean
 
 up:
 	docker-compose up
