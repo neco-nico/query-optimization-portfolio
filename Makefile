@@ -1,14 +1,14 @@
 .PHONY: help up down reset mysql logs status clean
 
 up:
-	docker-compose up -d
+	docker-compose up
 
 down:
 	docker-compose down
 
 reset:
 	docker-compose down -v
-	docker-compose up -d
+	docker-compose up
 
 mysql:
 	docker-compose exec mysql mysql -u root -proot tuning_practice
