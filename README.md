@@ -10,9 +10,9 @@
 | :--- | :--- | :--- |
 | [`cases/01_followers_top10`](./cases/01_followers_top10/README.md) | フォロワー数ランキング | ・一時テーブル集計からインデックスを利用したストリーム集計への変更<br>・先行絞り込みで結合コストを削減 |
 | [`cases/02_average_rating_top10`](./cases/02_average_rating_top10/README.md) | 平均評価ランキング | ・集計値の事前計算<br>・カバリングインデックスの追加 |
-| [`cases/03_trending_comments_top10`](./cases/03_trending_comments_top10/README.md) | 急上昇ランキング（直近3日） | ・**複合インデックス** による範囲検索の高速化<br>・**Reduce-then-Join** パターンで結合前のデータ量を削減 |
-| [`cases/04_max_text_length`](./cases/04_max_text_length/README.md) | 最大テキスト長の作品取得 | ・**関数インデックス** で計算結果をインデックス化<br>・**Const Table Optimization** により実行時間を10万倍以上高速化 |
-| [`cases/05_keyset_pagination`](./cases/05_keyset_pagination/README.md) | 巨大テーブルのページネーション | ・**Keyset Pagination (Seek Method)** の実装<br>・OFFSETによるスキャン遅延を完全に排除 |
+| [`cases/03_trending_comments_top10`](./cases/03_trending_comments_top10/README.md) | 急上昇ランキング（直近3日） | ・複合インデックスによる範囲検索の高速化<br>・先行絞り込みで結合前のデータ量を削減 |
+| [`cases/04_max_text_length`](./cases/04_max_text_length/README.md) | 最大テキスト長の作品取得 | ・関数インデックスで計算結果をインデックス化<br>・定数テーブル最適化により実行時間を10万倍以上高速化 |
+| [`cases/05_keyset_pagination`](./cases/05_keyset_pagination/README.md) | 巨大テーブルのページネーション | ・OFFSETによるスキャン遅延の排除<br>・シークメソッドでの実装 |
 
 ## 🚀 スタートアップガイド
 
