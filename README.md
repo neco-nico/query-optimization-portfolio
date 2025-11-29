@@ -38,14 +38,14 @@ cp .env.example .env
 データベースを起動し、初期データを生成します。
 
 ```bash
-docker-compose up -d
+make up
 ```
 
 ### 4. MySQLへのアクセス
 コンテナ内のMySQLに接続します。
 
 ```bash
-docker-compose exec mysql mysql -u root -proot tuning_practice
+make mysql
 ```
 
 ### 5. クエリの実行と計測
